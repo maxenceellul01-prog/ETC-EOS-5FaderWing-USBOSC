@@ -1,0 +1,42 @@
+CORRECTION OBLIGATOIRE DE LA BIBLIOTHEQUE NativeEthernet
+========================================================
+
+Cause identifiee dans NativeEthernet/src/NativeEthernet.cpp
+
+Dans la fonction :
+void EthernetClass::begin(uint8_t *mac, IPAddress ip, IPAddress dns,
+                          IPAddress gateway, IPAddress subnet)
+
+A la fin de cette fonction, le code contient :
+
+    while(!link_status){ }
+
+Cette attente est BLOQUANTE : sans cable RJ45, le programme reste dans
+Ethernet.begin() et ne peut jamais revenir dans loop() pour lire le port
+USB. C'est la raison pour laquelle Eos ne recoit OK qu'au branchement RJ45.
+
+CORRECTION :
+Supprimer cette ligne (ou la commenter) :
+
+    // while(!link_status){ }
+
+Ne pas remplacer par une autre attente. Le callback link_callback met a jour
+link_status lorsque le PHY detecte le cable. Le sketch consulte ensuite
+Ethernet.linkStatus() dans loop().
+
+EMPLACEMENT HABITUEL SOUS WINDOWS :
+Documents\Arduino\libraries\NativeEthernet\src\NativeEthernet.cpp
+
+Selon l'installation, le dossier peut etre ailleurs. Dans Arduino IDE :
+Preferences > Sketchbook location, puis libraries\NativeEthernet\src.
+
+IMPORTANT :
+- Fermer Arduino IDE avant de modifier le fichier.
+- Faire une copie de sauvegarde de NativeEthernet.cpp.
+- Rechercher exactement : while(!link_status)
+- Supprimer uniquement cette attente.
+- Enregistrer, rouvrir Arduino IDE et compiler le sketch fourni.
+
+Le firmware garde la surveillance USB active pendant que le lien Ethernet
+est absent. Quand le RJ45 est branche, NativeEthernet met a jour l'etat
+du lien sans bloquer la boucle principale.
